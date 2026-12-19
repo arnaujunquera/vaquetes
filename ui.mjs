@@ -5,15 +5,17 @@ import assert from "node:assert/strict";
 import * as x from "@e965/xlsx";
 const server = createServer(async (req, res) => {
   const path = req.url === "/" ? "/index.html" : req.url;
-  if (!/^\/(index.html|assets\/[\w.-]+)$/.test(path))
+  if (!/^\/(index.html|logo.png|assets\/[\w.-]+)$/.test(path))
     return res.writeHead(404).end();
   res.setHeader(
     "content-type",
-    path.endsWith(".js")
-      ? "text/javascript"
-      : path.endsWith("css")
-        ? "text/css"
-        : "text/html",
+    path.endsWith(".png")
+      ? "image/png"
+      : path.endsWith(".js")
+        ? "text/javascript"
+        : path.endsWith("css")
+          ? "text/css"
+          : "text/html",
   );
   res.end(await readFile("docs" + path));
 }).listen(0, "127.0.0.1");
@@ -75,7 +77,41 @@ try {
   await p.getByText("Prova importació", { exact: true }).click();
   await p.selectOption("[name=person]", "4");
   await submit();
+
+  await click("page:6");
+  await click("team");
+  await fill("team", "Festes");
+  await p.check("[name=check1]");
+  await submit();
+  await p.getByText("Festes", { exact: false }).first().waitFor();
+  await p.locator(".groups section").last().getByText("Avís").click();
+  await fill("subject", "Assaig");
+  await fill("message", "Prova");
+  await submit();
+  await click("page:7");
+  await click("asset");
+  await fill("code", "TST");
+  await fill("title", "Prova instrument");
+  await p.selectOption("[name=status]", "En préstec");
+  await p.selectOption("[name=holder]", "2");
+  await submit();
+  await p.getByText("Prova instrument", { exact: false }).first().click();
+  await p.selectOption("[name=status]", "Disponible");
+  await submit();
+  await p.reload();
+  await click("page:7");
+  await p.fill("#findAsset", "TST");
+  assert.equal(await p.locator(".asset").count(), 1);
+  await p.locator(".asset").click();
+  assert((await p.locator("summary").textContent()).includes("(2)"));
+  await click("close");
+  await click("switch");
+  await click("as:2");
+  await click("page:7");
+  assert.equal(await p.locator("[data-a=asset]").count(), 0);
   await p.setViewportSize({ width: 390, height: 844 });
+  await p.screenshot({ path: "../../work/mobile.png" });
+  assert(await p.evaluate(() => document.body.scrollWidth <= 390));
   await click("menu");
   await click("page:0");
   assert(await p.evaluate(() => document.body.scrollWidth <= 390));

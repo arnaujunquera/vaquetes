@@ -19,6 +19,7 @@ await db.exec(await readFile("supabase/schema.sql", "utf8"));
 await db.exec(
   `insert into club.members(name,email,admin,teams) select email,email,email='admin',case when email='member' then '{}' else '{Economia}' end::text[] from auth.users;`,
 );
+await db.exec(await readFile("supabase/group.sql", "utf8"));
 const as = async (n) =>
   db.query(
     "select set_config('test.uid',id::text,false) from auth.users where email=$1",
@@ -70,5 +71,32 @@ await rpc("link", link);
 await assert.rejects(rpc("link", link));
 await as("member");
 assert.equal(balance((await rpc()).entries, member), 0);
+
+const item = {
+  title: "Caixa",
+  code: "A1",
+  type: "Instrument",
+  status: "Disponible",
+  place: "Local",
+};
+const team = { team: "Material", ids: [member] };
+await assert.rejects(rpc("asset", item));
+await assert.rejects(rpc("team", team));
+await as("admin");
+await rpc("team", team);
+await rpc("team", { team: "Festes", ids: [], create: true });
+await as("member");
+assert((await rpc()).teams.includes("Festes"));
+await rpc("asset", item);
+await assert.rejects(rpc("asset", item));
+const first = (await rpc()).assets[0];
+await assert.rejects(rpc("asset", { ...first, status: "En préstec" }));
+await rpc("asset", { ...first, status: "En préstec", holder: eco });
+await assert.rejects(rpc("asset", first));
+assert.equal((await rpc()).assets[0].history.length, 2);
+await as("admin");
+await rpc("team", { ...team, ids: [] });
+await as("member");
+await assert.rejects(rpc("asset", { ...item, code: "A2" }));
 await db.close();
 console.log("Ledger and SQL OK");

@@ -25,7 +25,7 @@ Node 22.16 o posterior. Executa `npm ci`, `npm run dev`. Per publicar, `npm run 
 
 ## Activació privada amb Supabase
 
-1. En un projecte nou, executa una vegada [schema.sql](supabase/schema.sql) a l'editor SQL. Mantén club fora dels esquemes exposats. Habilita autenticació per correu i contrasenya amb confirmació obligatòria. Configura l'URL de retorn de la web. Per limitar altes externes també a Auth, restringeix els registres des de Supabase. L'aplicació comprova la llista de correus autoritzats i vincula cada perfil al primer compte confirmat.
+1. En un projecte nou, executa una vegada [schema.sql](supabase/schema.sql) i després [group.sql](supabase/group.sql) a l'editor SQL. Si ja havies instal·lat la versió inicial, executa només group.sql. Mantén club fora dels esquemes exposats. Habilita autenticació per correu i contrasenya amb confirmació obligatòria. Configura l'URL de retorn de la web i permet també la mateixa ruta amb ?recover=1 per recuperar la contrasenya. Per limitar altes externes també a Auth, restringeix els registres des de Supabase. L'aplicació comprova la llista de correus autoritzats i vincula cada perfil al primer compte confirmat.
 2. Crea el perfil inicial dins l'editor privat, substituint les dades fictícies següents. No desis els correus al repositori.
 
 ```sql
@@ -35,7 +35,11 @@ values ('Nom de prova','exemple@example.org',true,array['Economia']);
 
 3. Crea un fitxer local .env.local amb VITE_SUPABASE_URL i VITE_SUPABASE_KEY (clau pública publishable). Mai facis servir service_role, credencials del banc ni secrets a Vite. Torna a compilar, revisa docs/ i publica el canvi. A GitHub Pages els projectes del mateix propietari comparteixen origen. Per a dades reals, fes servir un domini propi aïllat i valida els permisos amb comptes de prova abans de carregar l'extracte.
 4. Registra el primer compte i confirma el correu. A Membres autoritza cada correu abans del registre, i assigna almenys dues persones a Economia. El canvi de perfil i les dades locals desapareixen en activar Supabase. La demo no es migra.
-5. Per als avisos manuals, configura RESEND_API_KEY i MAIL_FROM (remitent verificat) als secrets d'Edge Functions, i WEB_ORIGIN si canvies de domini. Desplega [notify](supabase/functions/notify/index.ts) amb la CLI de Supabase, amb `supabase functions deploy notify --no-verify-jwt`. La funció valida el token amb Auth getUser i comprova els permisos abans d'obtenir el destinatari. Prova l'enviament amb una bústia de prova. Els avisos s'envien des de la fitxa del membre. No hi ha enviaments automàtics.
+5. Per als avisos manuals, configura RESEND_API_KEY i MAIL_FROM (remitent verificat) als secrets d'Edge Functions, i WEB_ORIGIN si canvies de domini. Desplega [notify](supabase/functions/notify/index.ts) amb la CLI de Supabase, amb `supabase functions deploy notify --no-verify-jwt`. La funció valida el token amb Auth getUser i comprova els permisos abans d'obtenir el destinatari. Prova l'enviament amb una bústia de prova. Els avisos s'envien des de la fitxa del membre o de Comissions (fins a 100 destinataris, cadascun rep un correu separat). Torna a desplegar notify si ja tenies la versió individual. No hi ha enviaments automàtics.
 6. Verifica accés, recuperació i còpies de seguretat al projecte real abans de començar. La integració amb serveis externs queda pendent fins que es configurin.
 
-La primera versió se centra en economia, membres i comissions. L'inventari i la migració dels apunts històrics queden per a una fase posterior.
+## Grup i inventari
+
+* A **Membres** dona d’alta un perfil de prova o autoritza el correu en producció. A **Comissions** l’administració pot crear una comissió i editar-ne els integrants. Es pot pertànyer a més d’una comissió. Economia i administració poden enviar avisos manuals.
+* A **Inventari** registra cada unitat amb un codi diferent. Administració i Material poden donar d’alta instruments i material, modificar-ne la ubicació, prestar-los a un membre, marcar-los en reparació o donar-los de baixa. Per retornar un préstec, selecciona Disponible i desa la fitxa. Es conserva l’historial. Tots els membres poden consultar les fitxes i els canvis.
+* La demo guarda els canvis al navegador. No s’han importat registres del grup ni s’han enviat correus reals.

@@ -20,7 +20,7 @@ Deno.serve(async (req) => {
       data: { user },
     } = await db.auth.getUser(token);
     if (!user) return reply(401);
-    const { id, subject, message } = await req.json();
+    const { id, ids, subject, message } = await req.json();
     if (
       typeof subject !== "string" ||
       typeof message !== "string" ||
@@ -29,23 +29,30 @@ Deno.serve(async (req) => {
       /[\r\n]/.test(subject)
     )
       return reply(400);
-    const { data: to } = await db.rpc("vaquetes_mail", {
-      sender_id: user.id,
-      member_id: id,
-    });
-    if (!to) return reply(403);
-    const result = await fetch("https://api.resend.com/emails", {
+
+    const recipients = Array.from(new Set<string>(ids ?? [id]));
+    if (!recipients.length || recipients.length > 100) return reply(400);
+    const messages = [];
+    for (const member_id of recipients) {
+      const { data: to } = await db.rpc("vaquetes_mail", {
+        sender_id: user.id,
+        member_id,
+      });
+      if (!to) return reply(403);
+      messages.push({
+        from: Deno.env.get("MAIL_FROM"),
+        to: [to],
+        subject: "[Vaquetes] " + subject,
+        text: message,
+      });
+    }
+    const result = await fetch("https://api.resend.com/emails/batch", {
       method: "POST",
       headers: {
         Authorization: "Bearer " + Deno.env.get("RESEND_API_KEY"),
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        from: Deno.env.get("MAIL_FROM"),
-        to: [to],
-        subject: "[Vaquetes] " + subject,
-        text: message,
-      }),
+      body: JSON.stringify(messages),
     });
     return reply(result.ok ? 204 : 502);
   } catch {

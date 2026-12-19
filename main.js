@@ -10,6 +10,8 @@ import {
 import {
   createIcons,
   Drum,
+  Network,
+  Package,
   LayoutDashboard,
   ReceiptText,
   Landmark,
@@ -34,6 +36,8 @@ import {
 } from "lucide";
 const icons = {
   Drum,
+  Network,
+  Package,
   LayoutDashboard,
   ReceiptText,
   Landmark,
@@ -98,6 +102,8 @@ const pages = [
   "Banc",
   "Balanços",
   "Membres",
+  "Comissions",
+  "Inventari",
 ];
 const symbols = [
   "layout-dashboard",
@@ -106,6 +112,8 @@ const symbols = [
   "landmark",
   "arrow-left-right",
   "users",
+  "network",
+  "package",
 ];
 const status = { pending: "Pendent", ok: "Aprovat", rejected: "Rebutjat" };
 const kinds = {
@@ -116,9 +124,7 @@ const kinds = {
   link: "Conciliació",
 };
 const logo =
-  '<div class="brand"><b>' +
-  I("drum") +
-  "</b><strong>Vaquetes<small>del Guinardó</small></strong></div>";
+  '<div class="brand"><img src="./logo.png" alt="Vaquetes del Guinardó"></div>';
 const btn = (a, t, cls = "") =>
   '<button type="button" class="' +
   cls +
@@ -166,6 +172,7 @@ async function load() {
   render();
 }
 function render() {
+  if (!db) prepare(state);
   me = state.users.find((u) => u.id === state.me);
   eco = me.teams.includes("Economia");
   all = state.entries
@@ -202,9 +209,9 @@ function render() {
     .join("");
   app.innerHTML = `<aside>${logo}<label>ECONOMIA</label>${nav}<footer>${!db ? `<section><b>Mode de prova</b><p>Dades fictícies i locals. Evita introduir-hi dades reals.</p>${btn("reset", I("rotate-ccw") + "Reinicia la demo")}</section>` : ""}
  ${btn(db ? "logout" : "switch", avatar(me.name) + "<span>" + esc(me.name) + "<small>" + (me.admin ? "Administració" : eco ? "Economia" : "Membre") + "</small></span>" + I(db ? "log-out" : "chevron-down"), "profile")}</footer></aside>
- <main><header>${btn("menu", I("menu"), "mobile")}<span>Economia</span>${I("chevron-right")}<b>${pages[page]}</b><div class="grow"></div>${!db ? btn("switch", "Demo · Canvia de perfil", "demo") : btn("refresh", "Actualitza")}<select id="year" aria-label="Exercici">${years.map((y) => option(y, y, y === year)).join("")}</select></header>
- <article><div class="title"><h1>${page ? pages[page] : "Resum econòmic"}</h1><div class="actions">${eco && [0, 3].includes(page) ? btn("import", I("upload") + "Importa extracte") : ""}${page === 5 ? (me.admin && db ? btn("invite", "Autoritza correu", "primary") : "") : page === 4 ? btn("adjust", "Quota o ajust") + btn("bizum", "Registra Bizum", "primary") : page === 3 ? btn("bank", I("plus") + "Moviment", "primary") : btn("expense", I("plus") + "Nova despesa", "primary")}</div></div>
- ${[summary, personal, expenses, bankView, balances, members][page]()}</article></main>`;
+ <main><header>${btn("menu", I("menu"), "mobile")}<span>${page >= 5 ? "Grup" : "Economia"}</span>${I("chevron-right")}<b>${pages[page]}</b><div class="grow"></div>${!db ? btn("switch", "Demo · Canvia de perfil", "demo") : btn("refresh", "Actualitza")}<select ${page >= 5 ? "hidden" : ""} id="year" aria-label="Exercici">${years.map((y) => option(y, y, y === year)).join("")}</select></header>
+ <article><div class="title"><h1>${page ? pages[page] : "Resum econòmic"}</h1><div class="actions">${eco && [0, 3].includes(page) ? btn("import", I("upload") + "Importa extracte") : ""}${page === 7 ? (manages() ? btn("asset", I("plus") + "Nou element", "primary") : "") : page === 6 ? (me.admin ? btn("team", I("plus") + "Nova comissió", "primary") : "") : page === 5 ? (me.admin ? btn("invite", db ? "Autoritza correu" : "Nou membre", "primary") : "") : page === 4 ? btn("adjust", "Quota o ajust") + btn("bizum", "Registra Bizum", "primary") : page === 3 ? btn("bank", I("plus") + "Moviment", "primary") : btn("expense", I("plus") + "Nova despesa", "primary")}</div></div>
+ ${[summary, personal, expenses, bankView, balances, members, teamsView, inventory][page]()}</article></main>`;
   $("#year").onchange = (e) => {
     year = e.target.value;
     render();
@@ -291,7 +298,7 @@ function chart(open) {
     56 + 43 * i,
     184 - (40 * (n - base)) / step,
   ]);
-  return `<svg class="chart" viewBox="0 0 550 222">${[0, 1, 2, 3, 4].map((i) => '<path stroke="#e9ebef" stroke-dasharray="4 4" d="M53 ' + (184 - 40 * i) + 'h480"/><text x="0" y="' + (188 - 40 * i) + '">' + ((base + i * step) / 100).toLocaleString("ca-ES") + "</text>").join("")}<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#ff7047" stop-opacity=".24"/><stop offset="1" stop-color="#ff7047" stop-opacity=".01"/></linearGradient></defs><path fill="url(#fade)" d="M${xy.join(" L")}V184H56Z"/><path fill="none" stroke="#f55c32" stroke-width="3" stroke-linejoin="round" d="M${xy.join(" L")}"/>${xy.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="4" fill="white" stroke="#f55c32" stroke-width="2.5"><title>${eur(pts[i][1])}</title></circle><text y="211" x="${x}" text-anchor="middle">${pts[i][0]}</text>`).join("")}</svg>`;
+  return `<svg class="chart" viewBox="0 0 550 222">${[0, 1, 2, 3, 4].map((i) => '<path stroke="#e9ebef" stroke-dasharray="4 4" d="M53 ' + (184 - 40 * i) + 'h480"/><text x="0" y="' + (188 - 40 * i) + '">' + ((base + i * step) / 100).toLocaleString("ca-ES") + "</text>").join("")}<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#11a878" stop-opacity=".24"/><stop offset="1" stop-color="#11a878" stop-opacity=".01"/></linearGradient></defs><path fill="url(#fade)" d="M${xy.join(" L")}V184H56Z"/><path fill="none" stroke="#087652" stroke-width="3" stroke-linejoin="round" d="M${xy.join(" L")}"/>${xy.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="4" fill="white" stroke="#087652" stroke-width="2.5"><title>${eur(pts[i][1])}</title></circle><text y="211" x="${x}" text-anchor="middle">${pts[i][0]}</text>`).join("")}</svg>`;
 }
 function table(rows, personalId) {
   const isBank = rows[0]?.kind === "bank";
@@ -577,6 +584,7 @@ async function save(action, p) {
   if (db) await rpc(action, p);
   else {
     let s = JSON.parse(localStorage.getItem(key)) || demo();
+    changeGroup(prepare(s), action, p);
     const get = (id) => s.entries.find((e) => e.id === id);
     const add = (row) =>
       s.entries.push({
@@ -692,9 +700,11 @@ function member(u) {
   show(
     u.name,
     field("Nom", "name", "text", u.name, 'maxlength="80"') +
-      '<label>Comissions separades per comes<input name="teams" value="' +
-      esc(u.teams.join(", ")) +
-      '"></label><p>«Economia» dona accés als comptes i a les aprovacions.</p><label><input name="admin" type="checkbox" ' +
+      checks(
+        state.teams.map((t) => [t, t]),
+        u.teams,
+      ) +
+      '<p>«Economia» dona accés als comptes i a les aprovacions.</p><label><input name="admin" type="checkbox" ' +
       (u.admin ? "checked" : "") +
       "> Administrador</label>" +
       mail,
@@ -704,10 +714,7 @@ function member(u) {
       return save("member", {
         id: u.id,
         name: p.name,
-        teams: p.teams
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
+        teams: state.teams.filter((t, i) => p["check" + i]),
         admin: !!p.admin,
       });
     },
@@ -736,6 +743,9 @@ document.onclick = async (ev) => {
   const [a, id] = b.dataset.a.split(":");
   b.disabled = true;
   try {
+    if (a === "team") editTeam(id);
+    if (a === "asset") editAsset(id);
+    if (a === "notify") notifyGroup(id);
     if (a === "menu") $("aside").classList.toggle("open");
     if (a === "close") modal.close();
     if (a === "page" || a === "pending") {
@@ -802,11 +812,10 @@ document.onclick = async (ev) => {
     if (a === "member") member(state.users.find((u) => u.id === id));
     if (a === "invite")
       show(
-        "Autoritza el registre",
-        field("Correu electrònic", "email", "email") +
-          field("Nom", "name") +
-          "<p>El membre ja podrà crear el compte amb aquest correu.</p>",
-        "Autoritza",
+        db ? "Autoritza el registre" : "Nou membre de prova",
+        (db ? field("Correu electrònic", "email", "email") : "") +
+          field("Nom", "name"),
+        db ? "Autoritza" : "Crea",
         (p) => save("invite", p),
       );
     if (a === "mail")
@@ -838,6 +847,20 @@ document.onclick = async (ev) => {
       page = 0;
       await load();
     }
+    if (a === "recover")
+      show(
+        "Recupera la contrasenya",
+        field("Correu", "email", "email"),
+        "Demana un enllaç",
+        async ({ email }) => {
+          const { error } = await db.auth.resetPasswordForEmail(email, {
+            redirectTo: location.origin + location.pathname + "?recover=1",
+          });
+          if (error) throw error;
+          modal.close();
+          toast("Si tens compte, rebràs un enllaç al correu.");
+        },
+      );
     if (a === "signup") login(true);
     if (a === "signin") login(false);
   } catch (e) {
@@ -863,6 +886,9 @@ function login(register = false) {
       register ? "Torna a l’accés" : "Registra’t amb un correu autoritzat",
       "link",
     ) +
+    (register
+      ? ""
+      : "<br>" + btn("recover", "He oblidat la contrasenya", "link")) +
     "</section></div>";
   paint();
   $("form").onsubmit = async (e) => {
@@ -880,11 +906,366 @@ async function start() {
   if (url || pub) {
     if (!url || !pub) throw Error("Configuració de Supabase incompleta.");
     const { createClient } = await import("@supabase/supabase-js");
+    const recovering =
+      new URLSearchParams(location.search).has("recover") ||
+      location.hash.includes("type=recovery");
     db = createClient(url, pub);
     if (!(await db.auth.getSession()).data.session) return login();
+    if (recovering) {
+      app.innerHTML =
+        '<div class="login">' +
+        logo +
+        "<section><form>" +
+        field("Nova contrasenya", "password", "password", "", "minlength=10") +
+        '<button class="primary">Desa la contrasenya</button></form></section></div>';
+      $("form").onsubmit = async (e) => {
+        e.preventDefault();
+        const { error } = await db.auth.updateUser({
+          password: e.target.elements.password.value,
+        });
+        if (error) return toast(error.message);
+        location.replace(location.pathname);
+      };
+      return;
+    }
   }
   await load();
 }
+const states = ["Disponible", "En préstec", "En reparació", "De baixa"];
+const types = ["Instrument", "Material"];
+const manages = () => me.admin || me.teams.includes("Material");
+const people = (t) => state.users.filter((u) => u.teams.includes(t));
+function prepare(s) {
+  s.teams ??= [
+    ...new Set(["Economia", "Material", ...s.users.flatMap((u) => u.teams)]),
+  ];
+  s.assets ??= [
+    "Surdo 20″",
+    "Caixa 14″",
+    "Repinique",
+    "Timbal",
+    "Bossa de baquetes",
+    "Peu de plat",
+    "Carro de transport",
+  ].map((title, i) => ({
+    title,
+    id: String(i),
+    code: (i < 4 ? "INS" : "MAT") + "-00" + (i + 1),
+    type: types[+(i >= 4)],
+    place: "Local d’assaig",
+    status: states[[0, 1, 1, 0, 0, 2, 0][i]],
+    holder: [1, 2].includes(i) ? String(i + 1) : null,
+    notes: "",
+    version: 1,
+    history: [],
+  }));
+  return s;
+}
+function changeGroup(s, action, p) {
+  if (action === "invite")
+    s.users.push({
+      id: crypto.randomUUID(),
+      name: p.name,
+      teams: [],
+      admin: false,
+    });
+  if (action === "team") {
+    if (!s.teams.includes(p.team)) s.teams.push(p.team);
+    for (const u of s.users)
+      u.teams = [
+        ...u.teams.filter((t) => t !== p.team),
+        ...(p.ids.includes(u.id) ? [p.team] : []),
+      ];
+  }
+  if (action === "asset") {
+    const prev = s.assets.find((x) => x.id === p.id);
+    if (prev && prev.version !== p.version)
+      throw Error("La fitxa ha canviat. Actualitza la pàgina.");
+    const next = {
+      ...p,
+      id: p.id || crypto.randomUUID(),
+      version: p.version + 1,
+    };
+    s.assets = [
+      {
+        ...next,
+        history: [
+          { ...next, actor: me.id, at: new Date().toISOString() },
+          ...(prev?.history || []),
+        ],
+      },
+      ...s.assets.filter((x) => x !== prev),
+    ];
+  }
+}
+function checks(list, selected) {
+  return (
+    '<div class="checks">' +
+    list
+      .map(
+        ([id, label], i) =>
+          '<label><input type="checkbox" name="check' +
+          i +
+          '" ' +
+          (selected.includes(id) ? "checked" : "") +
+          ">" +
+          esc(label) +
+          "</label>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function teamsView() {
+  return (
+    '<div class="groups">' +
+    state.teams
+      .map((t, i) => {
+        const users = people(t);
+        return (
+          "<section><h3>" +
+          esc(t) +
+          "<em>" +
+          users.length +
+          '</em></h3><div class="roster">' +
+          (users
+            .map((u) =>
+              btn("member:" + u.id, avatar(u.name) + esc(u.name), "review"),
+            )
+            .join("") || "<p>Sense integrants</p>") +
+          '</div><div class="actions">' +
+          (me.admin ? btn("team:" + i, "Edita integrants") : "") +
+          ((eco || me.admin) && users.length
+            ? btn("notify:" + i, I("mail") + "Avís", "link")
+            : "") +
+          "</div></section>"
+        );
+      })
+      .join("") +
+    "</div>"
+  );
+}
+function editTeam(id) {
+  const t = state.teams[id];
+  show(
+    t || "Nova comissió",
+    (t ? "" : field("Nom", "team", "text", "", 'maxlength="50"')) +
+      "<p>Selecciona els integrants. Economia dona accés als comptes i Material permet editar l’inventari.</p>" +
+      checks(
+        state.users.map((u) => [u.id, u.name]),
+        people(t).map((u) => u.id),
+      ),
+    "Desa",
+    (p) => {
+      const team = t || p.team.trim();
+      if (
+        !team ||
+        (!t && state.teams.some((s) => s.toLowerCase() === team.toLowerCase()))
+      )
+        throw Error("Nom buit o repetit.");
+      return save("team", {
+        team,
+        create: !t,
+        ids: state.users.filter((u, i) => p["check" + i]).map((u) => u.id),
+      });
+    },
+  );
+}
+function notifyGroup(id) {
+  const team = state.teams[id],
+    users = people(team);
+  show(
+    "Avís · " + team,
+    "<p>" +
+      users.length +
+      " destinataris · " +
+      users.map((u) => esc(u.name)).join(", ") +
+      "</p>" +
+      field("Assumpte", "subject", "text", "", 'maxlength="160"') +
+      '<label>Missatge<textarea required maxlength="8000" name="message"></textarea></label>',
+    db ? "Envia a la comissió" : "Simula l’enviament",
+    async (p) => {
+      if (db) {
+        const { error } = await db.functions.invoke("notify", {
+          body: { ...p, ids: users.map((u) => u.id) },
+        });
+        if (error) throw error;
+      }
+      modal.close();
+      toast(
+        db
+          ? "Avisos enviats"
+          : "Simulació per a " +
+              users.length +
+              " membres. No s’ha enviat cap correu.",
+      );
+    },
+  );
+}
+function inventory() {
+  const count = (t) => state.assets.filter((x) => x.status === t).length;
+  return (
+    '<div class="stats">' +
+    states
+      .map(
+        (t) =>
+          "<section><small>" +
+          t +
+          "</small><h2>" +
+          count(t) +
+          "</h2></section>",
+      )
+      .join("") +
+    '</div><section><div class="tools"><input type="search" id="findAsset" placeholder="Codi, nom o membre" aria-label="Cerca"><select id="assetType" aria-label="Tipus">' +
+    option("", "Tots els tipus") +
+    types.map((t) => option(t, t)).join("") +
+    '</select><select id="assetStatus" aria-label="Estat">' +
+    option("", "Tots els estats") +
+    states.map((t) => option(t, t)).join("") +
+    '</select></div><div id="stock">' +
+    stock(true) +
+    "</div></section>"
+  );
+}
+function stock(reset = false) {
+  const list = state.assets.filter(
+    (x) =>
+      (reset || !$("#assetType")?.value || x.type === $("#assetType").value) &&
+      (reset ||
+        !$("#assetStatus")?.value ||
+        x.status === $("#assetStatus").value) &&
+      [x.code, x.title, x.place, name(x.holder)]
+        .join(" ")
+        .toLowerCase()
+        .includes(reset ? "" : $("#findAsset")?.value.toLowerCase() || ""),
+  );
+  return (
+    list
+      .map((x) =>
+        btn(
+          "asset:" + x.id,
+          '<b class="avatar">' +
+            I(x.type === types[0] ? "drum" : "package") +
+            "</b><span>" +
+            esc(x.title) +
+            "<small>" +
+            esc(x.code) +
+            " · " +
+            esc(x.type) +
+            "</small></span><span>" +
+            esc(x.holder ? name(x.holder) : x.place) +
+            '</span><b class="tag ' +
+            ["ok", "", "pending", "rejected"][states.indexOf(x.status)] +
+            '">' +
+            x.status +
+            "</b>" +
+            I("chevron-right"),
+          "review asset",
+        ),
+      )
+      .join("") || "<p>Cap element per mostrar.</p>"
+  );
+}
+function editAsset(id) {
+  const x = state.assets.find((a) => a.id === id) || {
+    version: 0,
+    history: [],
+    status: states[0],
+  };
+  const hist =
+    "<details><summary>Historial de canvis (" +
+    x.history.length +
+    ")</summary>" +
+    x.history
+      .map(
+        (h) =>
+          "<p>" +
+          new Date(h.at).toLocaleString("ca-ES") +
+          " · " +
+          esc(name(h.actor)) +
+          "<br>" +
+          [
+            h.code,
+            h.title,
+            h.status,
+            h.holder && name(h.holder),
+            h.place,
+            h.notes,
+          ]
+            .filter(Boolean)
+            .map(esc)
+            .join(" · ") +
+          "</p>",
+      )
+      .join("") +
+    "</details>";
+  if (!manages())
+    return show(
+      x.title,
+      "<p>" +
+        [x.code, x.type, x.status, x.holder && name(x.holder), x.place, x.notes]
+          .filter(Boolean)
+          .map(esc)
+          .join(" · ") +
+        "</p>" +
+        hist,
+    );
+  const select = (k, t, items) =>
+    "<label>" +
+    t +
+    '<select name="' +
+    k +
+    '">' +
+    items.map((v) => option(v, v, x[k] === v)).join("") +
+    "</select></label>";
+  show(
+    x.title || "Nou element",
+    field("Codi únic", "code", "text", x.code, 'maxlength="40"') +
+      field("Nom", "title", "text", x.title, 'maxlength="100"') +
+      select("type", "Tipus", types) +
+      select("status", "Estat", states) +
+      '<label id="borrower">En préstec a<select name="holder">' +
+      option("", "Selecciona un membre") +
+      state.users.map((u) => option(u.id, u.name, u.id === x.holder)).join("") +
+      "</select></label>" +
+      field(
+        "Ubicació habitual",
+        "place",
+        "text",
+        x.place || "Local d’assaig",
+        'maxlength="100"',
+      ) +
+      '<label>Observacions<textarea maxlength="600" name="notes">' +
+      esc(x.notes) +
+      "</textarea></label>" +
+      hist,
+    "Desa",
+    (p) => {
+      p.code = p.code.trim().toUpperCase();
+      if (
+        !p.code ||
+        !p.title.trim() ||
+        !p.place.trim() ||
+        state.assets.some((a) => a.id !== id && a.code === p.code)
+      )
+        throw Error("Revisa els camps i el codi únic.");
+      if (p.status !== states[1]) p.holder = null;
+      else if (!p.holder) throw Error("Selecciona qui té el material.");
+      return save("asset", { ...p, id: x.id, version: x.version });
+    },
+  );
+  const selectStatus = $("[name=status]");
+  const sync = () => ($("#borrower").hidden = selectStatus.value !== states[1]);
+  selectStatus.onchange = sync;
+  sync();
+}
+document.addEventListener("input", (e) => {
+  if (["assetType", "assetStatus", "findAsset"].includes(e.target.id)) {
+    $("#stock").innerHTML = stock();
+    paint();
+  }
+});
+
 start().catch((e) => {
   app.innerHTML =
     "<section>" + esc(e.message) + btn("logout", "Surt") + "</section>";
